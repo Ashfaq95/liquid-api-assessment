@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import BlockHeightService from '../src/api/block-height/block-height.service';
-import BlockTxidsService from '../src/api/block-txids/block-txids.service';
-import BlockService from '../src/api/block/block.service';
-import { formats, historicalBlock } from '../src/test-data';
+import BlockHeightService from '../../src/http-clients/block-height/block-height.service';
+import BlockTxidsService from '../../src/http-clients/block-txids/block-txids.service';
+import BlockService from '../../src/http-clients/block/block.service';
+import { formats, historicalBlock } from '../../src/test-data';
 
 test.describe('Blocks', () => {
   test('Block lookup: height 3000009 returns the expected block hash as plain text', async ({ request }) => {

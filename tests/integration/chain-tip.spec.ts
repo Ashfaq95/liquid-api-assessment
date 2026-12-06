@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import TipHeightService from '../src/api/tip-height/tip-height.service';
-import { formats, historicalBlock } from '../src/test-data';
+import TipHeightService from '../../src/http-clients/tip-height/tip-height.service';
+import { formats, historicalBlock } from '../../src/test-data';
 
 test.describe('Chain tip', () => {
   test('Changing data: tip height is a positive whole number, never compared with a fixed value', async ({

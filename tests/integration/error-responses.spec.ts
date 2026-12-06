@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import AssetService from '../src/api/asset/asset.service';
-import BlockHeightService from '../src/api/block-height/block-height.service';
-import BlockService from '../src/api/block/block.service';
-import TransactionService from '../src/api/transaction/transaction.service';
-import type BaseService from '../src/core/base.service';
-import { errorMessages, formats, malformedInputs, missingTxid, unknownAssetId } from '../src/test-data';
+import AssetService from '../../src/http-clients/asset/asset.service';
+import BlockHeightService from '../../src/http-clients/block-height/block-height.service';
+import BlockService from '../../src/http-clients/block/block.service';
+import TransactionService from '../../src/http-clients/transaction/transaction.service';
+import type BaseService from '../../src/core/base.service';
+import { errorMessages, formats, malformedInputs, missingTxid, unknownAssetId } from '../../src/test-data';
 
 /**
  * Expected behaviour used in these assertions:

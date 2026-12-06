@@ -30,7 +30,7 @@ npm run test:report
 
 ```bash
 npx playwright test -g "Liquid outputs"
-npx playwright test tests/block.spec.ts
+npx playwright test tests/integration/block.spec.ts
 ```
 
 > No browser download is needed. Playwright is used only as an API test runner, so you can skip `npx playwright install`.
@@ -94,7 +94,7 @@ Test data (block height, hash, txid) is not environment configuration, so it sta
 ```
 liquid-api-assessment/
 ├── src/
-│   ├── api/                        # one folder per API response, each with 3 files:
+│   ├── http-clients/               # one folder per API response, each with 3 files:
 │   │   ├── block-height/           #   GET /block-height/:height
 │   │   │   ├── block-height.client.ts  #   calls the endpoint and returns the response
 │   │   │   ├── block-height.service.ts #   methods that read the response (used by specs)
@@ -112,10 +112,11 @@ liquid-api-assessment/
 │   ├── config.ts                   # loads and validates the settings from .env
 │   └── summary-reporter.ts         # writes docs/test-report-summary.md after each run
 ├── tests/
-│   ├── block.spec.ts               # block lookup, block details, block transactions
-│   ├── transaction.spec.ts         # transaction lookup, Liquid outputs, confirmation
-│   ├── error-responses.spec.ts     # malformed inputs, missing resource, documented 404
-│   └── chain-tip.spec.ts           # changing data (latest height)
+│   └── integration/                # specs that call the live API through the services
+│       ├── block.spec.ts           #   block lookup, block details, block transactions
+│       ├── transaction.spec.ts     #   transaction lookup, Liquid outputs, confirmation
+│       ├── error-responses.spec.ts #   malformed inputs, missing resource, documented 404
+│       └── chain-tip.spec.ts       #   changing data (latest height)
 ├── docs/
 │   ├── manual-testing.md           # manual charters, requests, conclusions, findings
 │   ├── evidence/                   # saved raw responses from manual testing
@@ -193,7 +194,7 @@ The summary reporter counts the two kinds separately ("Failed: assertion" and "F
 | Test timeout | 120 s | Enough for a test making a few requests, each with retries |
 | Workers | 1 | Keeps traffic to the public service low and makes the most of the cache |
 
-**Hidden amounts are never zero.** `TransactionService` (`src/api/transaction/transaction.service.ts`) splits outputs into two groups:
+**Hidden amounts are never zero.** `TransactionService` (`src/http-clients/transaction/transaction.service.ts`) splits outputs into two groups:
 - **`getVisibleOutputs()`:** outputs with `value` and `asset`
 - **`getConfidentialOutputs()`:** outputs with commitments only
 
@@ -203,7 +204,7 @@ The summary reporter counts the two kinds separately ("Failed: assertion" and "F
 
 ## 6. Coverage summary
 
-| # | Area (from the brief) | Test file | Endpoint(s) | Main checks |
+| # | Area (from the brief) | Test file (`tests/integration/`) | Endpoint(s) | Main checks |
 |---|---|---|---|---|
 | 1 | Block lookup | `block.spec.ts` | `/block-height/3000009` | 200, `text/plain`, 64 hex characters, equals the fixture hash |
 | 2 | Block details | `block.spec.ts` | `/block/{hash}` | `id`, `height` 3000009, `tx_count` 3; `timestamp`/`size`/`weight` are positive whole numbers |
@@ -250,9 +251,9 @@ The summary reporter counts the two kinds separately ("Failed: assertion" and "F
 
 | Item | Value |
 |---|---|
-| Run started | 2026-12-06 23:28:34 UTC+06:00 (Asia/Dhaka) |
+| Run started | 2026-12-06 23:54:25 UTC+06:00 (Asia/Dhaka) |
 | Result | **10 passed, 0 failed, 0 skipped** (0 assertion failures, 0 service failures) |
-| Duration | 8.1 s |
+| Duration | 10.8 s |
 | Environment | Node v25.9.0, Playwright 1.65.2, macOS (Darwin 25.6.0) |
 
 - **Full summary:** [docs/test-report-summary.md](docs/test-report-summary.md). It is rewritten by every test run, so run the full `npm test` before committing

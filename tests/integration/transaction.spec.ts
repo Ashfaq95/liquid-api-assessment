@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import BlockTxidsService from '../src/api/block-txids/block-txids.service';
-import TransactionStatusService from '../src/api/transaction-status/transaction-status.service';
-import TransactionService from '../src/api/transaction/transaction.service';
-import { confidentialTransaction, formats, historicalBlock } from '../src/test-data';
+import BlockTxidsService from '../../src/http-clients/block-txids/block-txids.service';
+import TransactionStatusService from '../../src/http-clients/transaction-status/transaction-status.service';
+import TransactionService from '../../src/http-clients/transaction/transaction.service';
+import { confidentialTransaction, formats, historicalBlock } from '../../src/test-data';
 
 test.describe('Confidential transaction', () => {
   test('Transaction lookup: txid matches and the transaction is in the historical block', async ({ request }) => {
