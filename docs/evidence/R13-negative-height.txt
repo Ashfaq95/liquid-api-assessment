@@ -1,0 +1,20 @@
+Request:   GET https://blockstream.info/liquid/api/block-height/-1
+Command:   curl -i "https://blockstream.info/liquid/api/block-height/-1"
+Captured:  2026-12-06 22:00:44 +06 (UTC+0600)
+Result:    HTTP 400, 0.772013s
+
+----- Response headers -----
+HTTP/1.1 400 Bad Request
+Date: Sun, 06 Dec 2026 16:00:44 GMT
+Content-Type: text/plain
+Content-Length: 14
+Connection: keep-alive
+Access-Control-Allow-Origin: *
+X-Frame-Options: SAMEORIGIN
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; style-src 'self' 'sha256-ZTGYN8gIWBWD6GuMfqbmApyOlBlmXCoO9Per/zOEiPc='; font-src 'self' data:; object-src 'none'
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+
+----- Response body -----
+Invalid number

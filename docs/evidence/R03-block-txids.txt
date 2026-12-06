@@ -1,0 +1,29 @@
+Request:   GET https://blockstream.info/liquid/api/block/641d48c6cb93500d1773a8ceb9bdf6766aa921a43b30e77cacd01bf3cde97e78/txids
+Command:   curl -i "https://blockstream.info/liquid/api/block/641d48c6cb93500d1773a8ceb9bdf6766aa921a43b30e77cacd01bf3cde97e78/txids"
+Captured:  2026-12-06 22:00:35 +06 (UTC+0600)
+Result:    HTTP 200, 0.835106s
+
+----- Response headers -----
+HTTP/1.1 200 OK
+Date: Sun, 06 Dec 2026 16:00:36 GMT
+Content-Type: application/json
+Content-Length: 202
+Connection: keep-alive
+Vary: Accept-Encoding
+cache-control: public, max-age=157784630
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: x-total-results
+X-Frame-Options: SAMEORIGIN
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; style-src 'self' 'sha256-ZTGYN8gIWBWD6GuMfqbmApyOlBlmXCoO9Per/zOEiPc='; font-src 'self' data:; object-src 'none'
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+X-Cache-Status: MISS
+
+----- Response body -----
+(JSON pretty-printed for readability; content unchanged)
+[
+    "c7a70320b88100268295ed90b484644e34c232528385e537c6d1eb8262ba0da6",
+    "5ce71ca4d9d674cd27e33fda434914fc84f8390ae79c578989b3e6b95f7c94b7",
+    "8b323c5f9945c3ab98e23226b54a834104db0bcedaba6bd84f4045e845be83e2"
+]

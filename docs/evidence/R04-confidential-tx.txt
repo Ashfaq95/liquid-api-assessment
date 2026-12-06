@@ -1,0 +1,86 @@
+Request:   GET https://blockstream.info/liquid/api/tx/5ce71ca4d9d674cd27e33fda434914fc84f8390ae79c578989b3e6b95f7c94b7
+Command:   curl -i "https://blockstream.info/liquid/api/tx/5ce71ca4d9d674cd27e33fda434914fc84f8390ae79c578989b3e6b95f7c94b7"
+Captured:  2026-12-06 22:00:36 +06 (UTC+0600)
+Result:    HTTP 200, 0.773052s
+
+----- Response headers -----
+HTTP/1.1 200 OK
+Date: Sun, 06 Dec 2026 16:00:37 GMT
+Content-Type: application/json
+Content-Length: 2150
+Connection: keep-alive
+Vary: Accept-Encoding
+cache-control: public, max-age=157784630
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: x-total-results
+X-Frame-Options: SAMEORIGIN
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; style-src 'self' 'sha256-ZTGYN8gIWBWD6GuMfqbmApyOlBlmXCoO9Per/zOEiPc='; font-src 'self' data:; object-src 'none'
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+X-Cache-Status: MISS
+
+----- Response body -----
+(JSON pretty-printed for readability; content unchanged)
+{
+    "txid": "5ce71ca4d9d674cd27e33fda434914fc84f8390ae79c578989b3e6b95f7c94b7",
+    "version": 2,
+    "locktime": 3000007,
+    "vin": [
+        {
+            "txid": "8cb6457e4057173a0bf402622b817532b0dc572f931717e91d94275cae3a9151",
+            "vout": 0,
+            "prevout": {
+                "scriptpubkey": "0014cfced498efd7fb537faf8f208834131f2455b675",
+                "scriptpubkey_asm": "OP_0 OP_PUSHBYTES_20 cfced498efd7fb537faf8f208834131f2455b675",
+                "scriptpubkey_type": "v0_p2wpkh",
+                "scriptpubkey_address": "ex1qel8dfx806la4xla03usgsdqnruj9tdn455v69z",
+                "valuecommitment": "08e86a8cb8c98541d423a8208a9aefc221b66128b16df70cc8aed958c004edd83f",
+                "assetcommitment": "0ac280c777895c401e8e6d99de4ba0f9b4e08457b093a84a5eff2058f5982ebec3"
+            },
+            "scriptsig": "",
+            "scriptsig_asm": "",
+            "witness": [
+                "3044022055fc30b9c91e188e7b6f1aab84c32655f5b150e138f353269b40dd1cec50df3b022049e329df6b8df83c0d7fac0e86c53e3693614c774071784d33e52095f0e1240401",
+                "0328c1392ab2e16d8c4e0ecf356481b1e865363bd67da91ae71ae3c38c3c0a8457"
+            ],
+            "is_coinbase": false,
+            "sequence": 4294967293,
+            "is_pegin": false
+        }
+    ],
+    "vout": [
+        {
+            "scriptpubkey": "001441e4a2a03da8cc6fa1522bef6ba30dd382335ca3",
+            "scriptpubkey_asm": "OP_0 OP_PUSHBYTES_20 41e4a2a03da8cc6fa1522bef6ba30dd382335ca3",
+            "scriptpubkey_type": "v0_p2wpkh",
+            "scriptpubkey_address": "ex1qg8j29gpa4rxxlg2j90hkhgcd6wprxh9r6e04k5",
+            "valuecommitment": "089a0ddc3dc1e91a36f3998cc319a1fc67e0f916ac3f1d6e428100569f16bb791c",
+            "assetcommitment": "0a96405ac0008b6de877506b9d91cde9af8bed969548ffe3a6e933ce4ee82a09fc"
+        },
+        {
+            "scriptpubkey": "a9143297bff01d403c42ddc979a29297ecebeffd2dcb87",
+            "scriptpubkey_asm": "OP_HASH160 OP_PUSHBYTES_20 3297bff01d403c42ddc979a29297ecebeffd2dcb OP_EQUAL",
+            "scriptpubkey_type": "p2sh",
+            "scriptpubkey_address": "Gmo2yau2xrVyQmP1kTJuHDTF2MkZZmFFy6",
+            "valuecommitment": "0832f13fe1df0121db0052b040a57409cf2d14768fcfa8ab59eb182892b92e9b76",
+            "assetcommitment": "0ad600abef935cba398689ad7339747e0e8d1207a3f8d15d073c09042bed7ef5dd"
+        },
+        {
+            "scriptpubkey": "",
+            "scriptpubkey_asm": "",
+            "scriptpubkey_type": "fee",
+            "value": 249,
+            "asset": "6f0279e9ed041c3d710a9f57d0c02928416460c4b722ae3457a11eec381c526d"
+        }
+    ],
+    "size": 8943,
+    "weight": 9966,
+    "fee": 249,
+    "status": {
+        "confirmed": true,
+        "block_height": 3000009,
+        "block_hash": "641d48c6cb93500d1773a8ceb9bdf6766aa921a43b30e77cacd01bf3cde97e78",
+        "block_time": 1724373967
+    }
+}

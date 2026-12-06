@@ -1,0 +1,21 @@
+Request:   GET https://blockstream.info/liquid/api/tx/5ce71ca4d9d674cd27e33fda434914fc84f8390ae79c578989b3e6b95f7c94b8
+Command:   curl -i "https://blockstream.info/liquid/api/tx/5ce71ca4d9d674cd27e33fda434914fc84f8390ae79c578989b3e6b95f7c94b8"
+Captured:  2026-12-06 22:00:41 +06 (UTC+0600)
+Result:    HTTP 404, 0.785162s
+
+----- Response headers -----
+HTTP/1.1 404 Not Found
+Date: Sun, 06 Dec 2026 16:00:42 GMT
+Content-Type: text/plain
+Content-Length: 21
+Connection: keep-alive
+Vary: Accept-Encoding
+Access-Control-Allow-Origin: *
+X-Frame-Options: SAMEORIGIN
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; style-src 'self' 'sha256-ZTGYN8gIWBWD6GuMfqbmApyOlBlmXCoO9Per/zOEiPc='; font-src 'self' data:; object-src 'none'
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+
+----- Response body -----
+Transaction not found
