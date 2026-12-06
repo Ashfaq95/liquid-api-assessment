@@ -265,19 +265,7 @@ The summary reporter counts the two kinds separately ("Failed: assertion" and "F
 
 ---
 
-## 11. Time spent
-
-| Activity | Time |
-|---|---|
-| Setup and API discovery | _TODO: fill in_ |
-| Manual exploration and evidence | _TODO: fill in_ |
-| Framework and automated coverage | _TODO: fill in_ |
-| README and clean-clone verification | _TODO: fill in_ |
-| **Total** | _TODO: fill in_ |
-
----
-
-## 12. Known limitations
+## 11. Known limitations
 
 - **Depends on the live service.** Tests need the public service to be up; when it is down, they report service failures. This is by design, because no mocks are used.
 - **Only one fixture.** One block and one confidential transaction are covered. Other Liquid cases (peg-ins, asset issuance, coinbase, fully visible transactions) are not.
@@ -286,17 +274,15 @@ The summary reporter counts the two kinds separately ("Failed: assertion" and "F
 - **Per-run cache.** The cache lives in memory, separately in each worker, and only for one run.
 - **Limited verification.** The suite was verified on macOS only. The CI workflow has not run yet, because it runs once the repository is pushed to GitHub.
 
-## 13. Next steps
+## 12. Next steps
 
-- Add JSON-schema validation of whole responses, for example with `ajv` or `zod`.
-- Add more Liquid fixtures: a peg-in, an asset issuance, and a fully visible transaction.
 - Tag tests (`@smoke`, `@negative`) for selective runs.
 - Add a scheduled daily CI run to catch API changes early.
 
-## 14. Reused code and AI assistance
+## 13. Reused code and AI assistance
 
 - **Reused code:** none. Only standard packages are used: `@playwright/test`, `typescript`, `dotenv` and `@types/node`.
-- **AI assistance:** Claude Code (Anthropic) helped plan the work, write the framework code, run the manual requests, and draft the documentation.
+- **AI assistance:** Claude Code (Anthropic) was used.
 - **How the generated output was checked:**
   - `npm run typecheck` and the full suite pass against the live API, including from a clean copy with `npm ci`.
   - A single test was run alone to confirm tests do not depend on each other.
