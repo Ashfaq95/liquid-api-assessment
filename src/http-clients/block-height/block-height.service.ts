@@ -11,7 +11,7 @@ export default class BlockHeightService extends BaseService<BlockHeightApiRespon
     this.client = new BlockHeightClient(request);
   }
 
-  async load(height: number | string): Promise<void> {
+  async init(height: number | string): Promise<void> {
     this.setResponse(await this.client.getBlockHeightApiResponse(height));
   }
 

@@ -7,12 +7,12 @@ import { confidentialTransaction, formats, historicalBlock } from '../../src/tes
 test.describe('Confidential transaction', () => {
   test('Transaction lookup: txid matches and the transaction is in the historical block', async ({ request }) => {
     const transactionService = new TransactionService(request);
-    await transactionService.load(confidentialTransaction.txid);
+    await transactionService.init(confidentialTransaction.txid);
     expect(transactionService.getStatusCode(), transactionService.getResponseSummary()).toBe(200);
     expect(transactionService.getTxid()).toBe(confidentialTransaction.txid);
 
     const blockTxidsService = new BlockTxidsService(request);
-    await blockTxidsService.load(historicalBlock.hash);
+    await blockTxidsService.init(historicalBlock.hash);
     expect(blockTxidsService.getStatusCode(), blockTxidsService.getResponseSummary()).toBe(200);
     expect(blockTxidsService.hasTxid(transactionService.getTxid()), 'transaction should be in its block').toBe(true);
 
@@ -29,7 +29,7 @@ test.describe('Confidential transaction', () => {
     request,
   }) => {
     const transactionService = new TransactionService(request);
-    await transactionService.load(confidentialTransaction.txid);
+    await transactionService.init(confidentialTransaction.txid);
     expect(transactionService.getStatusCode(), transactionService.getResponseSummary()).toBe(200);
 
     const visibleOutputs = transactionService.getVisibleOutputs();
@@ -54,7 +54,7 @@ test.describe('Confidential transaction', () => {
 
   test('Confirmation: transaction is confirmed in block 3000009', async ({ request }) => {
     const transactionStatusService = new TransactionStatusService(request);
-    await transactionStatusService.load(confidentialTransaction.txid);
+    await transactionStatusService.init(confidentialTransaction.txid);
 
     expect(transactionStatusService.getStatusCode(), transactionStatusService.getResponseSummary()).toBe(200);
     expect(transactionStatusService.isConfirmed()).toBe(true);

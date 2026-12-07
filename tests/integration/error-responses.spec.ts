@@ -10,19 +10,19 @@ test.describe('Error responses', () => {
   test('Malformed inputs: badly formatted hash, txid and height are rejected with 400', async ({ request }) => {
     await test.step(`block hash "${malformedInputs.blockHash}" returns 400`, async () => {
       const blockService = new BlockService(request);
-      await blockService.load(malformedInputs.blockHash);
+      await blockService.init(malformedInputs.blockHash);
       expectBadRequest(blockService, errorMessages.invalidHex);
     });
 
     await test.step(`txid "${malformedInputs.txid}" returns 400`, async () => {
       const transactionService = new TransactionService(request);
-      await transactionService.load(malformedInputs.txid);
+      await transactionService.init(malformedInputs.txid);
       expectBadRequest(transactionService, errorMessages.invalidHex);
     });
 
     await test.step(`block height "${malformedInputs.blockHeight}" returns 400`, async () => {
       const blockHeightService = new BlockHeightService(request);
-      await blockHeightService.load(malformedInputs.blockHeight);
+      await blockHeightService.init(malformedInputs.blockHeight);
       expectBadRequest(blockHeightService, errorMessages.invalidNumber);
     });
   });
@@ -31,7 +31,7 @@ test.describe('Error responses', () => {
     expect(missingTxid, 'the txid must be correctly formatted').toMatch(formats.hex64);
 
     const transactionService = new TransactionService(request);
-    await transactionService.load(missingTxid);
+    await transactionService.init(missingTxid);
 
     expect(transactionService.getStatusCode(), transactionService.getResponseSummary()).toBe(404);
     expect(transactionService.getBodyText()).toBe(errorMessages.transactionNotFound);
@@ -39,7 +39,7 @@ test.describe('Error responses', () => {
 
   test('Documented error: an unknown asset ID returns 404, as stated in API.md', async ({ request }) => {
     const assetService = new AssetService(request);
-    await assetService.load(unknownAssetId);
+    await assetService.init(unknownAssetId);
 
     expect(assetService.getStatusCode(), assetService.getResponseSummary()).toBe(404);
     expect(assetService.getBodyText()).toBe(errorMessages.assetNotFound);

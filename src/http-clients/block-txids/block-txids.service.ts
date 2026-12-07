@@ -11,7 +11,7 @@ export default class BlockTxidsService extends BaseService<BlockTxidsApiResponse
     this.client = new BlockTxidsClient(request);
   }
 
-  async load(hash: string): Promise<void> {
+  async init(hash: string): Promise<void> {
     this.setResponse(await this.client.getBlockTxidsApiResponse(hash));
   }
 

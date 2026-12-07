@@ -11,7 +11,7 @@ export default class AssetService extends BaseService<AssetApiResponse> {
     this.client = new AssetClient(request);
   }
 
-  async load(assetId: string): Promise<void> {
+  async init(assetId: string): Promise<void> {
     this.setResponse(await this.client.getAssetApiResponse(assetId));
   }
 }

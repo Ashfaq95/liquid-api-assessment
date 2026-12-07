@@ -11,7 +11,7 @@ export default abstract class BaseService<TBody> {
 
   protected getResponse(): ApiResponse<TBody> {
     if (!this.response) {
-      throw new Error(`${this.constructor.name} has no response yet. Call load() first.`);
+      throw new Error(`${this.constructor.name} has no response yet. Call init() first.`);
     }
     return this.response;
   }

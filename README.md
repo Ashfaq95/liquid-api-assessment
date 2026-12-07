@@ -119,14 +119,14 @@ liquid-api-assessment/
 The framework follows the page object idea, applied to API endpoints. Each endpoint has its own folder under `src/http-clients/` with three files:
 
 - `*.client.ts` calls the endpoint and returns the response
-- `*.service.ts` loads the response with `load()` and has small methods to read it, such as `getHeight()` or `getHiddenOutputs()`
+- `*.service.ts` loads the response with `init()` and has small methods to read it, such as `getHeight()` or `getHiddenOutputs()`
 - `*.type.ts` describes the shape of the response
 
 Specs only talk to services. They never build URLs or parse JSON themselves:
 
 ```ts
 const blockService = new BlockService(request);
-await blockService.load(historicalBlock.hash);
+await blockService.init(historicalBlock.hash);
 
 expect(blockService.getStatusCode(), blockService.getResponseSummary()).toBe(200);
 expect(blockService.getHeight()).toBe(historicalBlock.height);
@@ -202,9 +202,9 @@ Nothing is mocked. Every result is a live API result, and if the service is down
 
 ## Latest run
 
-Started 2026-12-07 22:55:22 UTC+06:00 (Asia/Dhaka) on Node v25.9.0, Playwright 1.65.2 and macOS (Darwin 25.6.0).
+Started 2026-12-07 23:24:48 UTC+06:00 (Asia/Dhaka) on Node v25.9.0, Playwright 1.65.2 and macOS (Darwin 25.6.0).
 
-10 passed, 0 failed, 0 skipped, in 8.3 seconds. There were no assertion failures and no service failures.
+10 passed, 0 failed, 0 skipped, in 9.1 seconds. There were no assertion failures and no service failures.
 
 The full summary is in [docs/test-report-summary.md](docs/test-report-summary.md). `npm test` rewrites it on every run, so run the full suite before committing.
 

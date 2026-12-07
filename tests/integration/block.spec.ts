@@ -7,7 +7,7 @@ import { formats, historicalBlock } from '../../src/test-data';
 test.describe('Blocks', () => {
   test('Block lookup: height 3000009 returns the expected block hash as plain text', async ({ request }) => {
     const blockHeightService = new BlockHeightService(request);
-    await blockHeightService.load(historicalBlock.height);
+    await blockHeightService.init(historicalBlock.height);
 
     expect(blockHeightService.getStatusCode(), blockHeightService.getResponseSummary()).toBe(200);
     expect(blockHeightService.getContentType()).toContain('text/plain');
@@ -17,7 +17,7 @@ test.describe('Blocks', () => {
 
   test('Block details: id, height, tx_count and selected field types are correct', async ({ request }) => {
     const blockService = new BlockService(request);
-    await blockService.load(historicalBlock.hash);
+    await blockService.init(historicalBlock.hash);
 
     expect(blockService.getStatusCode(), blockService.getResponseSummary()).toBe(200);
     expect(blockService.getId()).toBe(historicalBlock.hash);
@@ -30,11 +30,11 @@ test.describe('Blocks', () => {
 
   test('Transactions: block txids are unique 64-hex IDs and match tx_count', async ({ request }) => {
     const blockService = new BlockService(request);
-    await blockService.load(historicalBlock.hash);
+    await blockService.init(historicalBlock.hash);
     expect(blockService.getStatusCode(), blockService.getResponseSummary()).toBe(200);
 
     const blockTxidsService = new BlockTxidsService(request);
-    await blockTxidsService.load(historicalBlock.hash);
+    await blockTxidsService.init(historicalBlock.hash);
 
     expect(blockTxidsService.getStatusCode(), blockTxidsService.getResponseSummary()).toBe(200);
     expect(Array.isArray(blockTxidsService.getTxids()), 'response should be a list').toBe(true);
