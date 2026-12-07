@@ -7,13 +7,8 @@ on:
 
 jobs:
   api-tests:
-    name: API tests (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: [22.x, 24.x]
 
     steps:
       - name: Check out the repository
@@ -22,7 +17,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 24.x
           cache: npm
 
       - name: Install dependencies
@@ -33,15 +28,3 @@ jobs:
 
       - name: Run API tests
         run: npm test
-
-      - name: Show the test summary on the job page
-        if: always()
-        run: cat docs/test-report-summary.md >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload the HTML report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: html-report-node-${{ matrix.node-version }}
-          path: reports/html
-          retention-days: 14

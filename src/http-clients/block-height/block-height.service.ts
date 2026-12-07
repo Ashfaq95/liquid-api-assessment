@@ -11,11 +11,10 @@ export default class BlockHeightService extends BaseService<BlockHeightApiRespon
     this.client = new BlockHeightClient(request);
   }
 
-  async init(height: number | string): Promise<void> {
+  async load(height: number | string): Promise<void> {
     this.setResponse(await this.client.getBlockHeightApiResponse(height));
   }
 
-  /** The block hash, returned by the API as plain text. */
   getBlockHash(): string {
     return this.getBodyText();
   }

@@ -11,33 +11,31 @@ export default class BlockService extends BaseService<BlockApiResponse> {
     this.client = new BlockClient(request);
   }
 
-  async init(hash: string): Promise<void> {
+  async load(hash: string): Promise<void> {
     this.setResponse(await this.client.getBlockApiResponse(hash));
   }
 
-  getBlock(): BlockApiResponse {
-    return this.getBody();
-  }
-
   getId(): string {
-    return this.getBlock().id;
+    return this.getBody().id;
   }
 
   getHeight(): number {
-    return this.getBlock().height;
+    return this.getBody().height;
   }
 
   getTxCount(): number {
-    return this.getBlock().tx_count;
+    return this.getBody().tx_count;
   }
 
-  getPreviousBlockHash(): string {
-    return this.getBlock().previousblockhash;
+  getTimestamp(): number {
+    return this.getBody().timestamp;
   }
 
-  /** The numeric fields whose types the brief asks to validate. */
-  getTimestampSizeAndWeight(): { timestamp: number; size: number; weight: number } {
-    const { timestamp, size, weight } = this.getBlock();
-    return { timestamp, size, weight };
+  getSize(): number {
+    return this.getBody().size;
+  }
+
+  getWeight(): number {
+    return this.getBody().weight;
   }
 }

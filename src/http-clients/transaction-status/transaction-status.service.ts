@@ -11,7 +11,7 @@ export default class TransactionStatusService extends BaseService<TransactionSta
     this.client = new TransactionStatusClient(request);
   }
 
-  async init(txid: string): Promise<void> {
+  async load(txid: string): Promise<void> {
     this.setResponse(await this.client.getTransactionStatusApiResponse(txid));
   }
 
@@ -25,9 +25,5 @@ export default class TransactionStatusService extends BaseService<TransactionSta
 
   getBlockHash(): string | undefined {
     return this.getBody().block_hash;
-  }
-
-  getBlockTime(): number | undefined {
-    return this.getBody().block_time;
   }
 }

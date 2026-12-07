@@ -2,30 +2,24 @@ import type { FullConfig, FullResult, Reporter, TestCase, TestResult } from '@pl
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SERVICE_FAILURE_PREFIX } from './core/http-client';
 import { apiConfig } from './config';
+import { SERVICE_FAILURE_PREFIX } from './core/http-client';
 
-type FailureKind = 'Assertion failure' | 'Service failure' | 'Timed out';
+type FailureType = 'Assertion failure' | 'Service failure' | 'Timed out';
 
 interface TestRow {
   file: string;
   title: string;
   status: TestResult['status'];
   durationMs: number;
-  failureKind?: FailureKind;
-  errorLine?: string;
+  failureType?: FailureType;
+  error?: string;
 }
 
-/**
- * Writes a small Markdown summary of the latest run (committed to the repo), so reviewers can
- * see the result without opening the bulky HTML report. Failures are split into assertion
- * failures (wrong data) and service failures (network, rate limit, 5xx gateway errors).
- */
 class SummaryReporter implements Reporter {
   private readonly outputFile: string;
   private readonly rows: TestRow[] = [];
   private startedAt = new Date();
-  /** Folder that holds playwright.config.ts; all paths in the summary are relative to it. */
   private projectDir = process.cwd();
   private playwrightVersion = '';
 
@@ -35,32 +29,29 @@ class SummaryReporter implements Reporter {
 
   onBegin(config: FullConfig): void {
     this.startedAt = new Date();
-    if (config.configFile) this.projectDir = path.dirname(config.configFile);
     this.playwrightVersion = config.version;
+    if (config.configFile) {
+      this.projectDir = path.dirname(config.configFile);
+    }
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
-    const errorText = result.errors.map((error) => stripAnsi(error.message ?? '')).join('\n');
+    const errorText = result.errors.map((error) => stripColors(error.message ?? '')).join('\n');
     this.rows.push({
       file: path.relative(this.projectDir, test.location.file),
       title: test.title,
       status: result.status,
       durationMs: result.duration,
-      failureKind: failureKindOf(result.status, errorText),
-      errorLine: errorText.split('\n').find((line) => line.trim() !== '')?.trim(),
+      failureType: getFailureType(result.status, errorText),
+      error: errorText.split('\n').find((line) => line.trim() !== '')?.trim(),
     });
   }
 
   onEnd(result: FullResult): void {
-    // Nothing ran (for example `--list`): keep the last real summary.
     if (this.rows.length === 0) return;
 
-    const count = (predicate: (row: TestRow) => boolean) => this.rows.filter(predicate).length;
-    const passed = count((row) => row.status === 'passed');
-    const skipped = count((row) => row.status === 'skipped');
-    const assertionFailures = count((row) => row.failureKind === 'Assertion failure');
-    const serviceFailures = count((row) => row.failureKind === 'Service failure');
-    const timedOut = count((row) => row.failureKind === 'Timed out');
+    const count = (check: (row: TestRow) => boolean) => this.rows.filter(check).length;
+    const failures = this.rows.filter((row) => row.failureType);
 
     const lines = [
       '# Latest Test Run Summary',
@@ -69,7 +60,7 @@ class SummaryReporter implements Reporter {
       '',
       '| Item | Value |',
       '|---|---|',
-      `| Run started | ${formatWithTimezone(this.startedAt)} |`,
+      `| Run started | ${formatDate(this.startedAt)} |`,
       `| Duration | ${(result.duration / 1000).toFixed(1)} s |`,
       `| Overall result | **${result.status.toUpperCase()}** |`,
       `| Base URL | \`${apiConfig.baseUrl}\` |`,
@@ -77,7 +68,7 @@ class SummaryReporter implements Reporter {
       '',
       '| Total | Passed | Failed: assertion | Failed: service | Timed out | Skipped |',
       '|---|---|---|---|---|---|',
-      `| ${this.rows.length} | ${passed} | ${assertionFailures} | ${serviceFailures} | ${timedOut} | ${skipped} |`,
+      `| ${this.rows.length} | ${count((row) => row.status === 'passed')} | ${count((row) => row.failureType === 'Assertion failure')} | ${count((row) => row.failureType === 'Service failure')} | ${count((row) => row.failureType === 'Timed out')} | ${count((row) => row.status === 'skipped')} |`,
       '',
       '## Tests',
       '',
@@ -85,15 +76,14 @@ class SummaryReporter implements Reporter {
       '|---|---|---|---|---|',
       ...this.rows.map(
         (row, index) =>
-          `| ${index + 1} | \`${row.file}\` | ${escapeCell(row.title)} | ${row.failureKind ?? row.status} | ${row.durationMs} ms |`,
+          `| ${index + 1} | \`${row.file}\` | ${row.title.replace(/\|/g, '\\|')} | ${row.failureType ?? row.status} | ${row.durationMs} ms |`,
       ),
     ];
 
-    const failures = this.rows.filter((row) => row.failureKind);
     if (failures.length > 0) {
       lines.push('', '## Failures', '');
       for (const row of failures) {
-        lines.push(`- **${row.title}** (${row.failureKind}): ${row.errorLine ?? 'no error message'}`);
+        lines.push(`- **${row.title}** (${row.failureType}): ${row.error ?? 'no error message'}`);
       }
     }
 
@@ -101,37 +91,27 @@ class SummaryReporter implements Reporter {
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     fs.writeFileSync(outputPath, `${lines.join('\n')}\n`);
   }
-
-  printsToStdio(): boolean {
-    return false;
-  }
 }
 
-function failureKindOf(status: TestResult['status'], errorText: string): FailureKind | undefined {
+function getFailureType(status: TestResult['status'], errorText: string): FailureType | undefined {
   if (status === 'timedOut') return 'Timed out';
   if (status !== 'failed' && status !== 'interrupted') return undefined;
   return errorText.includes(SERVICE_FAILURE_PREFIX) ? 'Service failure' : 'Assertion failure';
 }
 
-/** Example: 2026-12-06 22:45:10 UTC+06:00 (Asia/Dhaka) */
-function formatWithTimezone(date: Date): string {
+function formatDate(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0');
   const offsetMinutes = -date.getTimezoneOffset();
   const sign = offsetMinutes >= 0 ? '+' : '-';
   const offset = `${pad(Math.floor(Math.abs(offsetMinutes) / 60))}:${pad(Math.abs(offsetMinutes) % 60)}`;
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
-    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())} UTC${sign}${offset} (${timeZone})`
-  );
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  return `${day} ${time} UTC${sign}${offset} (${timeZone})`;
 }
 
-function stripAnsi(text: string): string {
+function stripColors(text: string): string {
   return text.replace(/\u001b\[[0-9;]*m/g, '');
-}
-
-function escapeCell(text: string): string {
-  return text.replace(/\|/g, '\\|');
 }
 
 export default SummaryReporter;

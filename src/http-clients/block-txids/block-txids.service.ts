@@ -11,7 +11,7 @@ export default class BlockTxidsService extends BaseService<BlockTxidsApiResponse
     this.client = new BlockTxidsClient(request);
   }
 
-  async init(hash: string): Promise<void> {
+  async load(hash: string): Promise<void> {
     this.setResponse(await this.client.getBlockTxidsApiResponse(hash));
   }
 
@@ -19,15 +19,15 @@ export default class BlockTxidsService extends BaseService<BlockTxidsApiResponse
     return this.getBody();
   }
 
-  getCount(): number {
+  getTxidCount(): number {
     return this.getTxids().length;
   }
 
-  getUniqueCount(): number {
+  getUniqueTxidCount(): number {
     return new Set(this.getTxids()).size;
   }
 
-  containsTxid(txid: string): boolean {
+  hasTxid(txid: string): boolean {
     return this.getTxids().includes(txid);
   }
 }

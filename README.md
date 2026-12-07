@@ -1,17 +1,18 @@
 # Liquid API Assessment
 
-Automated and manual API tests for the public **Blockstream Liquid mainnet API**
-(`https://blockstream.info/liquid/api`), built with **Playwright + TypeScript**.
+API tests for the public Blockstream Liquid mainnet API (`https://blockstream.info/liquid/api`), written in TypeScript with Playwright.
 
-- **Automated:** 10 focused tests covering block lookup, block details, transactions, a confidential transaction, Liquid outputs, confirmation, malformed and missing inputs, and the changing chain tip.
-- **Manual:** exploration notes, evidence and findings in [docs/manual-testing.md](docs/manual-testing.md).
+There are two parts:
 
----
+- 10 automated tests in `tests/integration/` covering the scenarios from the brief
+- manual testing notes, saved evidence and findings in [docs/manual-testing.md](docs/manual-testing.md)
 
-## 1. Quick start
+## Getting started
+
+You need Node.js 20 or newer and internet access to blockstream.info. No API key, wallet or local node is needed. Playwright is only used as an API test runner, so there's no browser to download either.
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/Ashfaq95/liquid-api-assessment.git
 cd liquid-api-assessment
 npm ci
 npm run typecheck
@@ -19,278 +20,222 @@ npm test
 npm run test:report
 ```
 
-| Command | What it does |
-|---|---|
-| `npm ci` | Installs the exact dependency versions from `package-lock.json` |
-| `npm run typecheck` | Type-checks all TypeScript (`tsc --noEmit`) |
-| `npm test` | Runs all tests against the live API and writes the reports |
-| `npm run test:report` | Opens the HTML report in your browser. Press `Ctrl+C` to stop it |
+`npm ci` installs the exact versions from `package-lock.json`. `npm run typecheck` runs `tsc --noEmit`. `npm test` runs all tests against the live API. `npm run test:report` opens the HTML report in the browser (stop it with Ctrl+C).
 
-**Run one test or one file:**
+To run a single test by name, or a single file:
 
 ```bash
 npx playwright test -g "Liquid outputs"
+```
+
+```bash
 npx playwright test tests/integration/block.spec.ts
 ```
 
-> No browser download is needed. Playwright is used only as an API test runner, so you can skip `npx playwright install`.
+## Tools and versions
 
----
+I used TypeScript because the brief prefers it, and Playwright Test because it gives an HTTP client, test steps, soft assertions and an HTML report in one package.
 
-## 2. Tools, versions and supported OS
-
-| Item | Choice / version | Why |
-|---|---|---|
-| Language | TypeScript 7.0.2 | Preferred in the brief; types describe the API responses |
-| Test runner | @playwright/test 1.65.2 | Built-in HTTP client (`APIRequestContext`), steps, soft assertions and an HTML report in one package |
-| Runtime | Node.js 25.9.0, npm 11.12.1 (verified locally) | `package.json` requires Node >= 20. CI is set up for Node 22.x and 24.x |
-| Other packages | dotenv 18.0.10, `@types/node` | `dotenv` loads settings from `.env` |
-
-| Operating system | Status |
+| Tool | Version |
 |---|---|
-| macOS 26.7.3 | Verified locally |
-| Ubuntu (GitHub Actions) | Workflow included in `.github/workflows/api-tests.yml`. It runs once the repo is pushed |
-| Windows | Expected to work (plain Node, no shell scripts), but not verified |
+| Node.js | 25.9.0 (`package.json` requires 20 or newer) |
+| npm | 11.12.1 |
+| TypeScript | 7.0.2 |
+| @playwright/test | 1.65.2 |
+| dotenv | 18.0.10 |
+| @types/node | 22.20.7 |
 
-**Prerequisite:** internet access to `blockstream.info`. No API key, wallet or local node is needed.
+Tested on macOS 26.7.3. The GitHub Actions workflow in `.github/workflows/api-tests.yml` runs the same steps on Ubuntu with Node 24 once the repo is pushed. Windows should work since there are no shell scripts, but I haven't tried it.
 
----
+## Configuration
 
-## 3. Configuration
+Settings live in `.env` in the project root and are loaded by `src/config.ts`. The file only holds non-secret test settings, so it's committed on purpose and a fresh clone runs without any setup. If a value is missing or invalid, the run stops with a clear error.
 
-All settings live in the [`.env`](.env) file in the project root. [src/config.ts](src/config.ts) loads it with `dotenv`.
-- **Committed on purpose.** The file holds no secrets, so a fresh clone runs without any setup.
-- **A missing or invalid value stops the run** with a clear error message.
-
-| Variable | Default in `.env` | Meaning |
+| Variable | Default | Meaning |
 |---|---|---|
 | `LIQUID_API_BASE_URL` | `https://blockstream.info/liquid/api` | API base URL |
 | `API_TIMEOUT_MS` | `15000` | Time limit for one HTTP attempt |
-| `API_MAX_RETRIES` | `2` | Extra attempts, for transient service problems only |
-| `API_RETRY_DELAY_MS` | `1000` | Wait before a retry, multiplied by the attempt number (1 s, then 2 s) |
-| `API_MAX_RETRY_AFTER_MS` | `10000` | The longest `Retry-After` the tests will wait for. A longer one stops the request |
+| `API_MAX_RETRIES` | `2` | Extra attempts, only for network errors, timeouts and 502/503/504 |
+| `API_RETRY_DELAY_MS` | `1000` | Wait before a retry, multiplied by the attempt number |
+| `API_MAX_RETRY_AFTER_MS` | `10000` | Longest `Retry-After` the tests will wait for |
 | `TEST_TIMEOUT_MS` | `120000` | Time limit for a whole test |
 
-**To change a setting permanently,** edit `.env`.
-
-**To override it for one run,** set it in the shell; a shell variable wins over `.env`:
+A variable set in the shell wins over `.env`, so you can change a single run without editing the file:
 
 ```bash
 API_TIMEOUT_MS=30000 API_MAX_RETRIES=1 npm test
 ```
 
-**Windows PowerShell:**
+In Windows PowerShell:
 
 ```powershell
 $env:API_TIMEOUT_MS="30000"; npm test
 ```
 
-Test data (block height, hash, txid) is not environment configuration, so it stays in [src/test-data.ts](src/test-data.ts).
+The test data (block height, hash, txid) isn't environment configuration, so it stays in `src/test-data.ts`.
 
----
-
-## 4. Project structure
+## Project structure
 
 ```
 liquid-api-assessment/
 ├── src/
-│   ├── http-clients/               # one folder per API response, each with 3 files:
-│   │   ├── block-height/           #   GET /block-height/:height
-│   │   │   ├── block-height.client.ts  #   calls the endpoint and returns the response
-│   │   │   ├── block-height.service.ts #   methods that read the response (used by specs)
-│   │   │   └── block-height.type.ts    #   the response type
-│   │   ├── block/                  #   GET /block/:hash
-│   │   ├── block-txids/            #   GET /block/:hash/txids
-│   │   ├── transaction/            #   GET /tx/:txid
-│   │   ├── transaction-status/     #   GET /tx/:txid/status
-│   │   ├── tip-height/             #   GET /blocks/tip/height
-│   │   └── asset/                  #   GET /asset/:asset_id
+│   ├── http-clients/
+│   │   ├── asset/
+│   │   ├── block/
+│   │   ├── block-height/
+│   │   │   ├── block-height.client.ts
+│   │   │   ├── block-height.service.ts
+│   │   │   └── block-height.type.ts
+│   │   ├── block-txids/
+│   │   ├── tip-height/
+│   │   ├── transaction/
+│   │   └── transaction-status/
 │   ├── core/
-│   │   ├── http-client.ts          # sends every request: timeouts, retries, logging, cache
-│   │   └── base.service.ts         # shared service methods: status code, content type, body
-│   ├── test-data.ts                # fixed Liquid mainnet data, error messages, expected formats
-│   ├── config.ts                   # loads and validates the settings from .env
-│   └── summary-reporter.ts         # writes docs/test-report-summary.md after each run
-├── tests/
-│   └── integration/                # specs that call the live API through the services
-│       ├── block.spec.ts           #   block lookup, block details, block transactions
-│       ├── transaction.spec.ts     #   transaction lookup, Liquid outputs, confirmation
-│       ├── error-responses.spec.ts #   malformed inputs, missing resource, documented 404
-│       └── chain-tip.spec.ts       #   changing data (latest height)
+│   │   ├── base.service.ts
+│   │   └── http-client.ts
+│   ├── config.ts
+│   ├── summary-reporter.ts
+│   └── test-data.ts
+├── tests/integration/
+│   ├── block.spec.ts
+│   ├── error-responses.spec.ts
+│   ├── tip-height.spec.ts
+│   └── transaction.spec.ts
 ├── docs/
-│   ├── manual-testing.md           # manual charters, requests, conclusions, findings
-│   ├── evidence/                   # saved raw responses from manual testing
-│   └── test-report-summary.md      # small summary of the latest automated run
-├── .github/workflows/api-tests.yml # CI: typecheck and tests on Node 22 and 24
-├── .env                        # settings: base URL, timeouts, retries (loaded by src/config.ts)
+│   ├── evidence/
+│   ├── manual-testing.md
+│   └── test-report-summary.md
+├── .github/workflows/api-tests.yml
+├── .env
 ├── playwright.config.ts
 ├── tsconfig.json
 └── package.json
 ```
 
-Generated output (`reports/`, `test-results/`) is git-ignored, because it is bulky and recreated by every run.
+`reports/` and `test-results/` are created by each run and are git-ignored.
 
----
+## How it works
 
-## 5. How the framework works
+The framework follows the page object idea, applied to API endpoints. Each endpoint has its own folder under `src/http-clients/` with three files:
 
-**Design pattern: client → service → spec** (the Page Object Model idea applied to an API). Every API response has its own folder with three files:
+- `*.client.ts` calls the endpoint and returns the response
+- `*.service.ts` loads the response with `load()` and has small methods to read it, such as `getHeight()` or `getHiddenOutputs()`
+- `*.type.ts` describes the shape of the response
 
-| File | Job | Example |
-|---|---|---|
-| `*.client.ts` | Calls the endpoint and returns the raw response | `BlockClient.getBlockApiResponse(hash)` |
-| `*.service.ts` | Loads the response once with `init()`, then offers simple methods to read it | `blockService.getHeight()`, `transactionService.getConfidentialOutputs()` |
-| `*.type.ts` | The TypeScript type of the response | `BlockApiResponse` |
-
-**Specs only use services.** They never build URLs or parse responses:
+Specs only talk to services. They never build URLs or parse JSON themselves:
 
 ```ts
-test('Block details ...', async ({ request }) => {
-  const blockService = new BlockService(request);
-  await blockService.init(historicalBlock.hash);
+const blockService = new BlockService(request);
+await blockService.load(historicalBlock.hash);
 
-  expect(blockService.getStatusCode(), blockService.describe()).toBe(200);
-  expect(blockService.getHeight()).toBe(historicalBlock.height);
-});
+expect(blockService.getStatusCode(), blockService.getResponseSummary()).toBe(200);
+expect(blockService.getHeight()).toBe(historicalBlock.height);
 ```
 
-**Shared code lives in `src/core/`:**
-- **`http-client.ts`** is used by every client. It handles timeouts, retries, logging and caching.
-- **`base.service.ts`** is extended by every service. It gives `getStatusCode()`, `getContentType()`, `getBodyText()` and `describe()`, which the error tests use.
+Every service extends `BaseService` (`src/core/base.service.ts`), which gives it `getStatusCode()`, `getContentType()`, `getBodyText()` and `getResponseSummary()`. Every client sends its request through `src/core/http-client.ts`, so timeouts, retries, logging and caching are handled in one place. The specs use Playwright's built-in `request` fixture, so there's no custom fixture.
 
-**No custom fixture is needed.** Specs use Playwright's built-in `request` fixture and pass it to the service.
+### Reusing stable lookups
 
-**Reuse of stable lookups.**
-- **Inside a test:** a service loads its response once in `init()`, and all its methods read that same response.
-- **Across tests:** data that cannot change (a block by hash, a block's txids, a transaction by txid) is cached by the client after the first successful lookup and reused by later tests in the run.
-- **What is never cached:** the chain tip, transaction status, and any error response.
-- **No polling.** Each test sends each request at most once.
+Data that can't change (a block by hash, its txids, a transaction by txid) is cached after the first successful response and reused by later tests in the same run. The tip height, the transaction status and error responses are never cached. Nothing is polled, and each test sends each request once. Every test still fetches what it needs itself, so any test can be run on its own.
 
-**Independent tests.** Each test fetches everything it needs itself; the cache only saves a request when the data was already fetched. Any test can run alone, for example with `-g "Liquid outputs"`, which was checked.
+### Logging
 
-**Response logging.** Every response is recorded in two places:
-- **one console line,** for example `[api] GET …/block/641d… -> 200 (259 ms, reused from cache)`
-- **a JSON attachment in the HTML report,** with the request, status, headers and body
+Each response is printed as one console line, for example `[api] GET .../block/641d... -> 200 (259 ms, reused from cache)`. The full request and response (URL, status, headers, body) is also attached to the HTML report as JSON.
 
-**Error handling: service failures vs invalid data.**
+### Service failures vs wrong data
 
-| What happened | How it is reported |
-|---|---|
-| The API answered with wrong data, or a wrong status (including 400, 404 and 500) | A normal **assertion failure**, with the response in the message |
-| Network error or timeout, after retries | `ServiceFailureError` with the prefix **`[SERVICE FAILURE]`** |
-| 502 / 503 / 504, after retries | `[SERVICE FAILURE]` |
-| 429 rate limit | `[SERVICE FAILURE]` straight away, showing `Retry-After`. No retry |
+If the API answers with wrong data or an unexpected status (including 400, 404 and 500), the test fails with a normal assertion error that includes the response.
 
-The summary reporter counts the two kinds separately ("Failed: assertion" and "Failed: service"). Assertion failures are never retried and never converted, because Playwright test retries are set to `0`.
+If the service itself is the problem, the test fails with a `ServiceFailureError` whose message starts with `[SERVICE FAILURE]`. That happens for network errors, timeouts and 502/503/504 that still fail after the retries, and straight away for a 429.
 
-**Timeouts and retries.**
+The summary report counts the two kinds in separate columns. Playwright's own retries are set to 0, so an assertion failure is never hidden by a re-run.
 
-| Setting | Value | Reason |
-|---|---|---|
-| Per-request timeout | 15 s | The API normally answers in under 1 s; 15 s allows for a slow network without hanging |
-| Retries | Up to 2 | Only for network errors, timeouts and 502/503/504, which usually clear up quickly |
-| Retry delay | 1 s, then 2 s | A short back-off. If the service sends `Retry-After` (up to 10 s), that value is used instead |
-| Not retried | 4xx, 500, 429 | 4xx and 500 are real answers to assert on. 429 means "slow down", so the run stops |
-| Test timeout | 120 s | Enough for a test making a few requests, each with retries |
-| Workers | 1 | Keeps traffic to the public service low and makes the most of the cache |
+### Timeouts and retries
 
-**Hidden amounts are never zero.** `TransactionService` (`src/http-clients/transaction/transaction.service.ts`) splits outputs into two groups:
-- **`getVisibleOutputs()`:** outputs with `value` and `asset`
-- **`getConfidentialOutputs()`:** outputs with commitments only
+- Each request gets 15 seconds. The API normally answers in under a second, so this only catches a stuck connection.
+- Network errors, timeouts and 502/503/504 are retried up to 2 times, waiting 1 second and then 2 seconds. If the service sends `Retry-After` of up to 10 seconds, that wait is used instead. A longer one stops the request.
+- 4xx and 500 responses are not retried, because they are real answers to assert on. A 429 isn't retried either, since it means "slow down".
+- Each test gets 120 seconds in total, which is enough for a few requests with retries.
+- Tests run with a single worker to keep traffic low and share the cache.
 
-`getOutputValue(index)` returns `undefined` for a hidden output, never `0`. The test asserts this, and also that hidden outputs have no `value` field at all.
+### Hidden amounts
 
----
+`TransactionService` splits outputs into `getVisibleOutputs()` (with `value` and `asset`) and `getHiddenOutputs()` (with commitments only). `getOutputValue(index)` returns `undefined` for a hidden output, never `0`. The Liquid outputs test also checks that hidden outputs have no `value` field at all.
 
-## 6. Coverage summary
+## Coverage
 
-| # | Area (from the brief) | Test file (`tests/integration/`) | Endpoint(s) | Main checks |
+| # | Area | File | Endpoint | What is checked |
 |---|---|---|---|---|
-| 1 | Block lookup | `block.spec.ts` | `/block-height/3000009` | 200, `text/plain`, 64 hex characters, equals the fixture hash |
-| 2 | Block details | `block.spec.ts` | `/block/{hash}` | `id`, `height` 3000009, `tx_count` 3; `timestamp`/`size`/`weight` are positive whole numbers |
-| 3 | Transactions | `block.spec.ts` | `/block/{hash}`, `/block/{hash}/txids` | A list of unique 64-hex IDs whose count equals the block's `tx_count` |
-| 4 | Transaction lookup | `transaction.spec.ts` | `/tx/{txid}`, `/block/{hash}/txids` | `txid` matches and appears in the block's list; `vin`/`vout` are arrays; field types |
-| 5 | Liquid outputs | `transaction.spec.ts` | `/tx/{txid}` | Visible outputs: `value` and `asset`. Hidden outputs: commitments only, no `value`. Fee output equals `fee` |
-| 6 | Confirmation | `transaction.spec.ts` | `/tx/{txid}/status` | `confirmed` true, `block_height` 3000009, `block_hash` matches |
-| 7 | Malformed inputs | `error-responses.spec.ts` | `/block/not-a-valid-hash`, `/tx/not-a-valid-txid`, `/block-height/abc` | 400, `text/plain`, the observed error text (3 steps with soft assertions) |
-| 8 | Missing resource | `error-responses.spec.ts` | `/tx/{well-formed missing txid}` | 404 `Transaction not found` |
-| 9 | Documented error | `error-responses.spec.ts` | `/asset/{unknown asset id}` | 404, as documented in API.md |
-| 10 | Changing data | `chain-tip.spec.ts` | `/blocks/tip/height` | 200, `text/plain`, a positive whole number, never below the fixture height (no fixed value) |
+| 1 | Block lookup | `block.spec.ts` | `/block-height/3000009` | 200, plain text, 64 hex characters, matches the block hash |
+| 2 | Block details | `block.spec.ts` | `/block/{hash}` | `id`, `height` 3000009, `tx_count` 3, `timestamp`/`size`/`weight` are whole numbers |
+| 3 | Transactions | `block.spec.ts` | `/block/{hash}/txids` | Unique 64-hex IDs, count matches the block's `tx_count` |
+| 4 | Transaction lookup | `transaction.spec.ts` | `/tx/{txid}` | `txid` matches and is in the block's list, `vin`/`vout` are arrays, selected field types |
+| 5 | Liquid outputs | `transaction.spec.ts` | `/tx/{txid}` | Visible outputs have `value` and `asset`, hidden outputs only have commitments and no `value` |
+| 6 | Confirmation | `transaction.spec.ts` | `/tx/{txid}/status` | `confirmed` is true, `block_height` 3000009, `block_hash` matches |
+| 7 | Malformed inputs | `error-responses.spec.ts` | `/block/not-a-valid-hash`, `/tx/not-a-valid-txid`, `/block-height/abc` | 400 and the error message, as 3 steps with soft assertions |
+| 8 | Missing resource | `error-responses.spec.ts` | `/tx/{missing txid}` | 404 `Transaction not found` |
+| 9 | Documented error | `error-responses.spec.ts` | `/asset/{unknown asset id}` | 404, as stated in API.md |
+| 10 | Changing data | `tip-height.spec.ts` | `/blocks/tip/height` | 200, plain text, a positive whole number, no fixed value |
 
----
+## Test data
 
-## 7. Test-data strategy
+All fixtures are in `src/test-data.ts` and were checked against the live API on 6 Dec 2026.
 
-- **Fixed historical data only.** Block 3000009, its hash, and the confidential transaction inside it, all from Liquid mainnet. Confirmed history does not change, so results are repeatable. No Bitcoin fixtures are used.
-- **One file holds all the data:** [src/test-data.ts](src/test-data.ts). All values were verified against the live API on 6 Dec 2026.
-- **Changing data is never hard-coded.** The chain tip is checked only for format, and against a lower bound (it can never be below the fixture height).
-- **Missing txid:** the real txid with its last character changed (`7` → `8`). It is still a valid 64-hex ID, but the chance that it matches a real transaction is effectively zero. All zeros was avoided because the null hash has a special meaning in Bitcoin-style chains.
-- **Unknown asset:** `111…1` (64 characters). It is well-formed and not a real asset.
+- Block 3000009, its hash and the confidential transaction come from the brief. Confirmed history doesn't change, so the results are repeatable. No Bitcoin fixtures are used.
+- The tip height changes with every new block, so it's only checked for format, never against a fixed number.
+- The missing txid is the real txid with its last character changed from `7` to `8`. It's still a valid 64-character hex ID, so the API has to look it up, but no such transaction exists. I avoided all zeros because the null hash has a special meaning in Bitcoin-style chains.
+- The unknown asset ID is 64 ones (`111...1`). It's well-formed but not a real asset.
 
----
+## Negative cases
 
-## 8. Negative-case assumptions
+The expected behaviour I assert on: a badly formatted input gets 400 because the server can't parse it, and a well-formed ID that doesn't exist gets 404 because it was looked up and not found. Tests 7 and 8 check both sides of that difference.
 
-- **Two rules.** A **badly formatted** input gets **400** (the server cannot parse it). A **well-formed but missing** item gets **404** (it was looked up and not found).
-- **What API.md documents.** Only one of these errors is in the docs: "An unknown local asset returns HTTP 404". Test 9 is based on that statement.
-- **Everything else is observed behaviour.** The other codes and the plain-text bodies (`Invalid hex string`, `Invalid number`, `Transaction not found`, `Asset id not found`) were recorded during manual testing. The tests assert them as the current behaviour, so if the wording changes, the test fails and shows the new response.
-- **A 500 for bad input fails the test.** It is treated as a defect: the test reports an assertion failure, not a service failure.
+API.md only documents one error: "An unknown local asset returns HTTP 404". Test 9 is based on that. The other status codes and the plain-text messages (`Invalid hex string`, `Invalid number`, `Transaction not found`, `Asset id not found`) come from manual testing, so the tests assert them as the current behaviour. If the wording changes, the test fails and shows the new response.
 
----
+A 500 for bad input is treated as a defect. It fails as an assertion failure, not a service failure.
 
-## 9. Handling public-service failures
+## Public service failures
 
-- **Low volume.** Requests run one test at a time, and each test sends each request at most once.
-- **Short outages:** 502/503/504 and network errors are retried up to 2 times with a short delay. If they persist, the test fails as a `[SERVICE FAILURE]`, with the time of the failure in the message.
-- **Rate limit (429):** no retry. The test stops and reports `Retry-After`.
-- **No mocks.** Every result is a live API result; nothing is replaced with fake data. If the service is down, the summary shows the tests as service failures, which means "not verified live".
+The tests only send ordinary low-volume requests, one test at a time. Short outages are retried as described above. If they don't clear, the test fails as a service failure with the time in the message. A 429 stops the test straight away and reports the `Retry-After` value.
 
----
+Nothing is mocked. Every result is a live API result, and if the service is down the summary shows service failures, which means those checks weren't verified live.
 
-## 10. Latest execution summary
+## Latest run
 
-| Item | Value |
-|---|---|
-| Run started | 2026-12-06 23:54:25 UTC+06:00 (Asia/Dhaka) |
-| Result | **10 passed, 0 failed, 0 skipped** (0 assertion failures, 0 service failures) |
-| Duration | 10.8 s |
-| Environment | Node v25.9.0, Playwright 1.65.2, macOS (Darwin 25.6.0) |
+Started 2026-12-07 22:55:22 UTC+06:00 (Asia/Dhaka) on Node v25.9.0, Playwright 1.65.2 and macOS (Darwin 25.6.0).
 
-- **Full summary:** [docs/test-report-summary.md](docs/test-report-summary.md). It is rewritten by every test run, so run the full `npm test` before committing
-- **Manual testing notes:** [docs/manual-testing.md](docs/manual-testing.md)
-- **Manual evidence:** [docs/evidence/](docs/evidence/)
-- **Findings:** [docs/manual-testing.md, section 6](docs/manual-testing.md#6-findings). There are three:
-  - **DEF-01:** misleading error message
-  - **DOC-01:** `proof` vs `ext` documentation gap
-  - **HYP-01:** the tip height may be cached
+10 passed, 0 failed, 0 skipped, in 8.3 seconds. There were no assertion failures and no service failures.
 
----
+The full summary is in [docs/test-report-summary.md](docs/test-report-summary.md). `npm test` rewrites it on every run, so run the full suite before committing.
 
-## 11. Known limitations
+Manual testing notes are in [docs/manual-testing.md](docs/manual-testing.md), with the saved responses in [docs/evidence/](docs/evidence/). The [findings](docs/manual-testing.md#6-findings) are:
 
-- **Depends on the live service.** Tests need the public service to be up; when it is down, they report service failures. This is by design, because no mocks are used.
-- **Only one fixture.** One block and one confidential transaction are covered. Other Liquid cases (peg-ins, asset issuance, coinbase, fully visible transactions) are not.
-- **Targeted field checks, not a full schema.** Response checks cover selected fields and types; there is no complete JSON-schema validation.
-- **Error text may change.** The error bodies are undocumented, so the exact-text assertions may need updating if the API's wording changes.
-- **Per-run cache.** The cache lives in memory, separately in each worker, and only for one run.
-- **Limited verification.** The suite was verified on macOS only. The CI workflow has not run yet, because it runs once the repository is pushed to GitHub.
+- DEF-01: misleading error message for valid hex of the wrong length
+- DOC-01: API.md says blocks have `proof`, but the API returns `ext`
+- HYP-01: the tip height may be up to 10 seconds old because of caching
 
-## 12. Next steps
+## Known limitations
 
-- Tag tests (`@smoke`, `@negative`) for selective runs.
-- Add a scheduled daily CI run to catch API changes early.
+- The tests depend on the live service. If it's down they report service failures, because nothing is mocked.
+- Only one block and one confidential transaction are covered. Peg-ins, asset issuance, coinbase and fully visible transactions are not.
+- Responses are checked field by field, not against a full JSON schema.
+- The error messages aren't documented, so the exact-text checks may need updating if the API changes its wording.
+- The cache is in memory and only lasts for one run.
+- So far it has only been verified on macOS. The CI workflow will run once the repo is on GitHub.
 
-## 13. Reused code and AI assistance
+## Next steps
 
-- **Reused code:** none. Only standard packages are used: `@playwright/test`, `typescript`, `dotenv` and `@types/node`.
-- **AI assistance:** Claude Code (Anthropic) was used.
-- **How the generated output was checked:**
-  - `npm run typecheck` and the full suite pass against the live API, including from a clean copy with `npm ci`.
-  - A single test was run alone to confirm tests do not depend on each other.
-  - Failure handling was checked on purpose:
-    - an unreachable host is reported as **service failures**
-    - the Bitcoin API as the base URL (wrong data) is reported as an **assertion failure**
-    - a local stand-in server returning `503` then `200` was retried and passed
-    - the same server returning `429` stopped after one request
-  - Every excerpt in the manual-testing notes was compared with the saved evidence files.
-  - All code was read and reviewed before it was submitted.
+- Tag tests (`@smoke`, `@negative`) so subsets can be run
+- Add a scheduled daily CI run to catch API changes early
+
+## Reused code and AI assistance
+
+No code was reused. The only packages are `@playwright/test`, `typescript`, `dotenv` and `@types/node`.
+
+Claude Code (Anthropic) was used. This is how I checked what it produced:
+
+- `npm run typecheck` and the full suite pass against the live API, including from a clean copy installed with `npm ci`.
+- I ran a single test on its own to make sure the tests don't depend on each other.
+- I checked the failure handling on purpose. An unreachable host shows up as a service failure, and pointing the tests at the Bitcoin API (wrong data) shows up as an assertion failure. A local stand-in server returning 503 and then 200 was retried and passed, and the same server returning 429 stopped after one request.
+- Every excerpt in the manual testing notes was compared with the saved evidence files.
+- I read and reviewed all the code before submitting it.

@@ -1,15 +1,7 @@
-# Dependencies
 node_modules/
-
-# Generated test output (bulky; regenerate with `npm test`)
 reports/
 test-results/
 playwright-report/
-
-# Note: .env is committed on purpose. It holds only non-secret test settings,
-# so a fresh clone runs as-is. Never put secrets or personal credentials in it.
-
-# OS / editor
 .DS_Store
 .vscode/
 .idea/

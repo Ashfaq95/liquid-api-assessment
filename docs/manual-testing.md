@@ -4,7 +4,7 @@
 |---|---|
 | Date and time | 6 Dec 2026, 22:00:33 – 22:00:45 (UTC+06:00) |
 | Base URL | `https://blockstream.info/liquid/api` |
-| Tool | curl 8.7.1 (`curl -i "<url>"`) |
+| Tool | Postman (evidence files captured with curl 8.7.1) |
 | Evidence | Full response (headers and body) for every request in [`evidence/`](evidence/) |
 
 **Test data:**

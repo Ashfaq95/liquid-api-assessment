@@ -2,15 +2,13 @@ import { test, type APIRequestContext } from '@playwright/test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { apiConfig } from '../config';
 
-/**
- * The one place that sends HTTP requests. Every *.client.ts file uses it, so timeouts,
- * retries, logging and caching work the same for every API.
- */
-
-/** Added to every service failure, so the summary report can count them separately. */
 export const SERVICE_FAILURE_PREFIX = '[SERVICE FAILURE]';
 
-/** The service itself failed (network error, timeout, 429, 502/503/504). Not a data problem. */
+const RETRYABLE_STATUSES = [502, 503, 504];
+const RATE_LIMITED_STATUS = 429;
+
+const responseCache = new Map<string, ApiResponse>();
+
 export class ServiceFailureError extends Error {
   constructor(message: string) {
     super(`${SERVICE_FAILURE_PREFIX} ${message} (at ${new Date().toISOString()})`);
@@ -18,7 +16,6 @@ export class ServiceFailureError extends Error {
   }
 }
 
-/** A fully read response, so it can be logged, cached and asserted on. */
 export class ApiResponse<TBody = unknown> {
   constructor(
     readonly url: string,
@@ -29,136 +26,125 @@ export class ApiResponse<TBody = unknown> {
     readonly attempt: number,
   ) {}
 
-  /** Parses the body as JSON. Invalid JSON is a data problem, so it fails as a normal error. */
   json(): TBody {
     try {
       return JSON.parse(this.bodyText) as TBody;
     } catch {
-      throw new Error(`Expected a JSON body from ${this.describe()}`);
+      throw new Error(`Expected a JSON body from ${this.summary()}`);
     }
   }
 
-  /** One-line summary used in assertion messages. */
-  describe(): string {
-    const excerpt = this.bodyText.length > 200 ? `${this.bodyText.slice(0, 200)}…` : this.bodyText;
-    return `GET ${this.url} -> ${this.status} | body: ${excerpt}`;
+  summary(): string {
+    const body = this.bodyText.length > 200 ? `${this.bodyText.slice(0, 200)}...` : this.bodyText;
+    return `GET ${this.url} -> ${this.status} | body: ${body}`;
   }
 }
 
-/** Gateway errors that usually clear up quickly, so a short retry is reasonable. */
-const RETRYABLE_STATUSES = new Set([502, 503, 504]);
-
-/** Responses for data that never changes, shared by all tests in the same worker. */
-const cachedResponses = new Map<string, ApiResponse>();
-
-/**
- * Sends a GET request and returns the response, whatever its status.
- * - Retries network errors, timeouts and 502/503/504 (up to API_MAX_RETRIES times).
- * - Never retries 4xx or 500: those are real answers for the test to assert on.
- * - Stops at once on 429 (rate limit) and reports Retry-After.
- */
 export async function httpGet<TBody>(request: APIRequestContext, path: string): Promise<ApiResponse<TBody>> {
-  const url = `${apiConfig.baseUrl}${path}`;
-  const totalAttempts = apiConfig.maxRetries + 1;
+  const url = apiConfig.baseUrl + path;
+  const maxAttempts = apiConfig.maxRetries + 1;
 
   for (let attempt = 1; ; attempt++) {
-    const startedAt = Date.now();
-    let response: ApiResponse<TBody>;
+    const canRetry = attempt < maxAttempts;
 
+    let response: ApiResponse<TBody>;
     try {
-      const raw = await request.get(url, { timeout: apiConfig.requestTimeoutMs, failOnStatusCode: false });
-      response = new ApiResponse<TBody>(url, raw.status(), raw.headers(), await raw.text(), Date.now() - startedAt, attempt);
+      response = await sendGet<TBody>(request, url, attempt);
     } catch (error) {
-      const reason = error instanceof Error ? error.message.split('\n')[0] : String(error);
-      if (attempt < totalAttempts) {
-        console.warn(`[api] retry: GET ${url} attempt ${attempt} failed (${reason})`);
-        await sleep(apiConfig.retryDelayMs * attempt);
-        continue;
+      const reason = firstLine(error);
+      if (!canRetry) {
+        throw new ServiceFailureError(`GET ${url} failed after ${attempt} attempt(s): ${reason}`);
       }
-      throw new ServiceFailureError(`GET ${url} failed after ${attempt} attempt(s): ${reason}`);
+      console.warn(`[api] retry: GET ${url} attempt ${attempt} failed (${reason})`);
+      await sleep(apiConfig.retryDelayMs * attempt);
+      continue;
     }
 
     await logResponse(response);
 
-    if (response.status === 429) {
+    if (response.status === RATE_LIMITED_STATUS) {
       const retryAfter = response.headers['retry-after'] ?? 'not given';
-      throw new ServiceFailureError(`Rate limited (429) on GET ${url}. Retry-After: ${retryAfter}. Stopped without retrying.`);
+      throw new ServiceFailureError(`Rate limited (429) on GET ${url}. Retry-After: ${retryAfter}`);
     }
 
-    if (RETRYABLE_STATUSES.has(response.status)) {
-      const waitMs = retryWaitMs(response, attempt);
-      if (attempt < totalAttempts && waitMs !== undefined) {
-        console.warn(`[api] retry: GET ${url} returned ${response.status}; waiting ${waitMs} ms`);
-        await sleep(waitMs);
-        continue;
-      }
-      throw new ServiceFailureError(`Service unavailable: ${response.describe()}`);
+    if (!RETRYABLE_STATUSES.includes(response.status)) {
+      return response;
     }
 
-    return response;
+    const waitMs = getRetryWaitMs(response, attempt);
+    if (!canRetry || waitMs === undefined) {
+      throw new ServiceFailureError(`Service unavailable: ${response.summary()}`);
+    }
+    console.warn(`[api] retry: GET ${url} returned ${response.status}, waiting ${waitMs} ms`);
+    await sleep(waitMs);
   }
 }
 
-/**
- * Like httpGet(), but reuses an earlier successful (200) response for the same path.
- * Use ONLY for data that cannot change (for example a historical block by hash),
- * never for the chain tip or for error responses.
- */
 export async function httpGetCached<TBody>(request: APIRequestContext, path: string): Promise<ApiResponse<TBody>> {
-  const cached = cachedResponses.get(path);
+  const cached = responseCache.get(path);
   if (cached) {
     await logResponse(cached, true);
     return cached as ApiResponse<TBody>;
   }
 
   const response = await httpGet<TBody>(request, path);
-  if (response.status === 200) cachedResponses.set(path, response);
+  if (response.status === 200) {
+    responseCache.set(path, response);
+  }
   return response;
 }
 
-/**
- * Logs a response as one console line, and attaches the full request and response
- * to the HTML report when a test is running.
- */
+async function sendGet<TBody>(request: APIRequestContext, url: string, attempt: number): Promise<ApiResponse<TBody>> {
+  const startedAt = Date.now();
+  const response = await request.get(url, { timeout: apiConfig.requestTimeoutMs, failOnStatusCode: false });
+  const bodyText = await response.text();
+  return new ApiResponse<TBody>(url, response.status(), response.headers(), bodyText, Date.now() - startedAt, attempt);
+}
+
+function getRetryWaitMs(response: ApiResponse, attempt: number): number | undefined {
+  const retryAfterSeconds = Number(response.headers['retry-after']);
+  if (!Number.isFinite(retryAfterSeconds) || retryAfterSeconds < 0) {
+    return apiConfig.retryDelayMs * attempt;
+  }
+
+  const waitMs = retryAfterSeconds * 1000;
+  return waitMs <= apiConfig.maxRetryAfterMs ? waitMs : undefined;
+}
+
+function firstLine(error: unknown): string {
+  return error instanceof Error ? error.message.split('\n')[0] : String(error);
+}
+
 async function logResponse(response: ApiResponse, fromCache = false): Promise<void> {
   const notes = [`${response.durationMs} ms`];
   if (fromCache) notes.push('reused from cache');
   if (response.attempt > 1) notes.push(`attempt ${response.attempt}`);
   console.log(`[api] GET ${response.url} -> ${response.status} (${notes.join(', ')})`);
 
-  let testInfo;
-  try {
-    testInfo = test.info();
-  } catch {
-    return; // Not inside a running test: console line only.
-  }
+  const testInfo = getCurrentTestInfo();
+  if (!testInfo) return;
+
+  const details = {
+    request: { method: 'GET', url: response.url },
+    response: {
+      status: response.status,
+      durationMs: response.durationMs,
+      attempt: response.attempt,
+      fromCache,
+      headers: response.headers,
+      body: response.bodyText,
+    },
+  };
   await testInfo.attach(`GET ${new URL(response.url).pathname} -> ${response.status}`, {
     contentType: 'application/json',
-    body: JSON.stringify(
-      {
-        request: { method: 'GET', url: response.url },
-        response: {
-          status: response.status,
-          durationMs: response.durationMs,
-          attempt: response.attempt,
-          fromCache,
-          headers: response.headers,
-          body: response.bodyText,
-        },
-      },
-      null,
-      2,
-    ),
+    body: JSON.stringify(details, null, 2),
   });
 }
 
-/**
- * Uses the service's Retry-After when it sends one. Returns undefined when the requested
- * wait is longer than API_MAX_RETRY_AFTER_MS, so the caller stops instead of waiting.
- */
-function retryWaitMs(response: ApiResponse, attempt: number): number | undefined {
-  const seconds = Number(response.headers['retry-after']);
-  if (!Number.isFinite(seconds) || seconds < 0) return apiConfig.retryDelayMs * attempt;
-  const waitMs = seconds * 1000;
-  return waitMs <= apiConfig.maxRetryAfterMs ? waitMs : undefined;
+function getCurrentTestInfo() {
+  try {
+    return test.info();
+  } catch {
+    return undefined;
+  }
 }

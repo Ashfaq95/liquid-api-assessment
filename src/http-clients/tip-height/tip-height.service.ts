@@ -11,11 +11,10 @@ export default class TipHeightService extends BaseService<TipHeightApiResponse> 
     this.client = new TipHeightClient(request);
   }
 
-  async init(): Promise<void> {
+  async load(): Promise<void> {
     this.setResponse(await this.client.getTipHeightApiResponse());
   }
 
-  /** The height exactly as returned (plain text), for format checks. */
   getTipHeightText(): string {
     return this.getBodyText();
   }
