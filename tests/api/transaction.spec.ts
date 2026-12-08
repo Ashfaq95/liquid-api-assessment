@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import BlockTxidsService from '../../src/http-clients/block-txids/block-txids.service';
 import TransactionStatusService from '../../src/http-clients/transaction-status/transaction-status.service';
 import TransactionService from '../../src/http-clients/transaction/transaction.service';
-import { confidentialTransaction, formats, historicalBlock } from '../../src/test-data';
+import { confidentialTransaction, formats, historicalBlock } from '../../src/config/test-data';
 
 test.describe('Confidential transaction', () => {
-  test('Transaction lookup: txid matches and the transaction is in the historical block', async ({ request }) => {
+  test('should return the transaction for a transaction ID', async ({ request }) => {
     const transactionService = new TransactionService(request);
     await transactionService.init(confidentialTransaction.txid);
     expect(transactionService.getStatusCode(), transactionService.getResponseSummary()).toBe(200);
@@ -25,7 +25,7 @@ test.describe('Confidential transaction', () => {
     }
   });
 
-  test('Liquid outputs: visible outputs show value and asset, hidden outputs show only commitments', async ({
+  test('should show value and asset for visible outputs and only commitments for hidden outputs', async ({
     request,
   }) => {
     const transactionService = new TransactionService(request);
@@ -52,7 +52,7 @@ test.describe('Confidential transaction', () => {
     }
   });
 
-  test('Confirmation: transaction is confirmed in block 3000009', async ({ request }) => {
+  test('should show the transaction as confirmed in its block', async ({ request }) => {
     const transactionStatusService = new TransactionStatusService(request);
     await transactionStatusService.init(confidentialTransaction.txid);
 

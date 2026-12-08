@@ -11,8 +11,9 @@ export default class BlockService extends BaseService<BlockApiResponse> {
     this.client = new BlockClient(request);
   }
 
-  async init(hash: string): Promise<void> {
+  async init(hash: string): Promise<this> {
     this.setResponse(await this.client.getBlockApiResponse(hash));
+    return this;
   }
 
   getId(): string {

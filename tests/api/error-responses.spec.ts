@@ -4,10 +4,10 @@ import AssetService from '../../src/http-clients/asset/asset.service';
 import BlockHeightService from '../../src/http-clients/block-height/block-height.service';
 import BlockService from '../../src/http-clients/block/block.service';
 import TransactionService from '../../src/http-clients/transaction/transaction.service';
-import { errorMessages, formats, malformedInputs, missingTxid, unknownAssetId } from '../../src/test-data';
+import { errorMessages, formats, malformedInputs, missingTxid, unknownAssetId } from '../../src/config/test-data';
 
 test.describe('Error responses', () => {
-  test('Malformed inputs: badly formatted hash, txid and height are rejected with 400', async ({ request }) => {
+  test('should return 400 for a badly formatted block hash, transaction ID and block height', async ({ request }) => {
     await test.step(`block hash "${malformedInputs.blockHash}" returns 400`, async () => {
       const blockService = new BlockService(request);
       await blockService.init(malformedInputs.blockHash);
@@ -27,7 +27,7 @@ test.describe('Error responses', () => {
     });
   });
 
-  test('Missing resource: a well-formed txid that does not exist returns 404', async ({ request }) => {
+  test('should return 404 for a transaction ID that does not exist', async ({ request }) => {
     expect(missingTxid, 'the txid must be correctly formatted').toMatch(formats.hex64);
 
     const transactionService = new TransactionService(request);
@@ -37,7 +37,7 @@ test.describe('Error responses', () => {
     expect(transactionService.getBodyText()).toBe(errorMessages.transactionNotFound);
   });
 
-  test('Documented error: an unknown asset ID returns 404, as stated in API.md', async ({ request }) => {
+  test('should return 404 for an unknown asset ID', async ({ request }) => {
     const assetService = new AssetService(request);
     await assetService.init(unknownAssetId);
 

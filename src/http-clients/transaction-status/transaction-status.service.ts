@@ -11,8 +11,9 @@ export default class TransactionStatusService extends BaseService<TransactionSta
     this.client = new TransactionStatusClient(request);
   }
 
-  async init(txid: string): Promise<void> {
+  async init(txid: string): Promise<this> {
     this.setResponse(await this.client.getTransactionStatusApiResponse(txid));
+    return this;
   }
 
   isConfirmed(): boolean {

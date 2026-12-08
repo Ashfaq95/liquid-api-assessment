@@ -5,11 +5,12 @@
   "description": "API test framework for the Blockstream Liquid mainnet API (Playwright + TypeScript)",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
+    "test:run": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/run-tests.mts",
     "test:report": "playwright show-report reports/html"
   },
   "devDependencies": {

@@ -1,9 +1,9 @@
 import { config as loadEnv } from 'dotenv';
 import path from 'node:path';
 
-loadEnv({ path: path.resolve(__dirname, '..', '.env'), quiet: true });
+loadEnv({ path: path.resolve(__dirname, '..', '..', '.env'), quiet: true });
 
-function readText(name: string): string {
+export function readText(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) {
     throw new Error(`Missing setting ${name}. Add it to the .env file in the project root.`);
@@ -11,7 +11,7 @@ function readText(name: string): string {
   return value;
 }
 
-function readNonNegativeInteger(name: string): number {
+export function readNonNegativeInteger(name: string): number {
   const raw = readText(name);
   const value = Number(raw);
   if (!Number.isInteger(value) || value < 0) {

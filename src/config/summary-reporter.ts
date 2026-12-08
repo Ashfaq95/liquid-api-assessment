@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { apiConfig } from './config';
-import { SERVICE_FAILURE_PREFIX } from './core/http-client';
+import { SERVICE_FAILURE_PREFIX } from '../core/http-client';
 
 type FailureType = 'Assertion failure' | 'Service failure' | 'Timed out';
 
@@ -56,7 +56,7 @@ class SummaryReporter implements Reporter {
     const lines = [
       '# Latest Test Run Summary',
       '',
-      '_Generated automatically by `npm test` (src/summary-reporter.ts)._',
+      '_Generated automatically by `npm test` (src/config/summary-reporter.ts)._',
       '',
       '| Item | Value |',
       '|---|---|',

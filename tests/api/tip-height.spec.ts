@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import TipHeightService from '../../src/http-clients/tip-height/tip-height.service';
-import { formats } from '../../src/test-data';
+import { formats } from '../../src/config/test-data';
 
 test.describe('Tip height', () => {
-  test('Changing data: tip height is a positive whole number, not a fixed value', async ({ request }) => {
+  test('should return the current tip height as a positive whole number', async ({ request }) => {
     const tipHeightService = new TipHeightService(request);
     await tipHeightService.init();
 

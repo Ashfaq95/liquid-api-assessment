@@ -1,6 +1,6 @@
 import { test, type APIRequestContext } from '@playwright/test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { apiConfig } from '../config';
+import { apiConfig } from '../config/config';
 
 export const SERVICE_FAILURE_PREFIX = '[SERVICE FAILURE]';
 

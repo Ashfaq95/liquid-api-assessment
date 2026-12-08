@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import BlockHeightService from '../../src/http-clients/block-height/block-height.service';
 import BlockTxidsService from '../../src/http-clients/block-txids/block-txids.service';
 import BlockService from '../../src/http-clients/block/block.service';
-import { formats, historicalBlock } from '../../src/test-data';
+import { formats, historicalBlock } from '../../src/config/test-data';
 
 test.describe('Blocks', () => {
-  test('Block lookup: height 3000009 returns the expected block hash as plain text', async ({ request }) => {
+  test('should return the block hash for a block height', async ({ request }) => {
     const blockHeightService = new BlockHeightService(request);
     await blockHeightService.init(historicalBlock.height);
 
@@ -15,7 +15,7 @@ test.describe('Blocks', () => {
     expect(blockHeightService.getBlockHash()).toBe(historicalBlock.hash);
   });
 
-  test('Block details: id, height, tx_count and selected field types are correct', async ({ request }) => {
+  test('should return the block details for a block hash', async ({ request }) => {
     const blockService = new BlockService(request);
     await blockService.init(historicalBlock.hash);
 
@@ -28,7 +28,7 @@ test.describe('Blocks', () => {
     expect(Number.isInteger(blockService.getWeight()), 'weight should be a whole number').toBe(true);
   });
 
-  test('Transactions: block txids are unique 64-hex IDs and match tx_count', async ({ request }) => {
+  test('should return the unique transaction IDs of a block, matching its transaction count', async ({ request }) => {
     const blockService = new BlockService(request);
     await blockService.init(historicalBlock.hash);
     expect(blockService.getStatusCode(), blockService.getResponseSummary()).toBe(200);

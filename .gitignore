@@ -1,7 +1,9 @@
 node_modules/
 reports/
 test-results/
-playwright-report/
 .DS_Store
 .vscode/
 .idea/
+
+# Local settings (copy .env.example to .env)
+.env

@@ -17,8 +17,9 @@ export default class TransactionService extends BaseService<TransactionApiRespon
     this.client = new TransactionClient(request);
   }
 
-  async init(txid: string): Promise<void> {
+  async init(txid: string): Promise<this> {
     this.setResponse(await this.client.getTransactionApiResponse(txid));
+    return this;
   }
 
   getTransaction(): TransactionApiResponse {

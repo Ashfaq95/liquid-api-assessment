@@ -9,6 +9,24 @@ export interface BlockApiResponse {
   weight: number;
   merkle_root: string;
   previousblockhash: string;
-  ext?: unknown;
-  proof?: unknown;
+  ext?: BlockExtension;
+}
+
+export type BlockExtension = LegacyBlockExtension | DynafedBlockExtension;
+
+export interface LegacyBlockExtension {
+  challenge: string;
+  solution: string;
+}
+
+export interface DynafedBlockExtension {
+  current: DynafedParams;
+  proposed: Partial<DynafedParams>;
+  signblock_witness: number[][];
+}
+
+export interface DynafedParams {
+  signblockscript: string;
+  signblock_witness_limit: number;
+  elided_root: string;
 }
